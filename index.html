@@ -1,0 +1,218 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sole Sync" />
+  <title>Sole Sync — Gotta Coordinate</title>
+  <link rel="manifest" href="manifest.webmanifest" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <button class="brand-button" data-view="home"><span class="brand-mark">SS</span><span><strong>Sole Sync</strong><small>Gotta Coordinate</small></span></button>
+  <span id="saveStatus" class="save-status">Saved</span>
+</header>
+
+<main>
+<section id="home" class="view active">
+  <div class="hero">
+    <p class="eyebrow">PERSONAL VERSION 7</p>
+    <h1>Your kicks and gear,<br>finally in sync.</h1>
+    <p class="muted">Build your Rotation, scan a store item without saving it, and see what coordinates best.</p>
+    <div class="hero-actions"><button class="primary" data-view="match">Flip This Fit</button><button class="secondary" data-view="rotation">The Rotation</button></div>
+  </div>
+  <div class="stats"><article><span id="kickCount">0</span><small>Kicks</small></article><article><span id="gearCount">0</span><small>Gear</small></article><article><span id="scanCount">0</span><small>Matches</small></article></div>
+  <article class="card tip"><h2>New in Version 7</h2><p>Tap-to-select specific colors, automatic rescan on photo changes, an 80-point result threshold, default Angelus links, and a public-launch checklist.</p></article>
+</section>
+
+<section id="rotation" class="view">
+  <div class="section-head"><div><p class="eyebrow">THE ROTATION</p><h1>My Collection</h1></div><button class="primary small" data-view="add">+ Add</button></div>
+  <div class="tabs" id="rotationTabs"><button class="active" data-filter="all">All</button><button data-filter="kick">Kicks</button><button data-filter="gear">Gear</button></div>
+  <div id="itemGrid" class="grid"></div>
+  <div id="emptyRotation" class="empty"><div class="empty-icon">👟</div><h2>Your Rotation is empty</h2><p>Add sneakers or clothing to get started.</p><button class="primary" data-view="add">Add an Item</button></div>
+</section>
+
+<section id="add" class="view">
+  <div class="section-head"><div><p class="eyebrow">THE ROTATION</p><h1 id="addTitle">Add an Item</h1></div></div>
+  <form id="itemForm" class="card form-card">
+    <input type="hidden" id="itemId" />
+    <label>Item type<select id="itemType"><option value="kick">Sneaker</option><option value="gear">Clothing / Gear</option></select></label>
+    <label>Category<select id="itemCategory"></select></label>
+    <div class="capture-actions"><label class="secondary file-button">Choose Photo<input id="itemPhoto" type="file" accept="image/*" /></label><button type="button" id="barcodeBtn" class="secondary">Scan Barcode / QR</button></div>
+    <label class="photo-drop"><input id="itemPhotoAlt" type="file" accept="image/*" /><img id="itemPreview" class="preview hidden" alt=""/><span id="itemPhotoPrompt"><strong>Take or choose a photo</strong><small>You can crop it before color analysis</small></span></label>
+    <button type="button" id="recropItemBtn" class="ghost small hidden">Crop Photo Again</button>
+    <div id="colorDetectStatus" class="notice hidden"></div>
+    <label>Item name<input id="itemName" maxlength="80" placeholder="Name or description" /></label>
+    <label>Brand <span class="optional">(optional)</span><input id="itemBrand" maxlength="60" placeholder="Nike, Zara, etc." /></label>
+    <label>Barcode / QR value <span class="optional">(optional)</span><input id="itemCode" maxlength="200" placeholder="Scan or enter a code" /></label>
+    <div id="codeActions" class="stack-actions hidden"><button type="button" id="searchCodeBtn" class="secondary">Search the Web for This Code</button><button type="button" id="openQrBtn" class="secondary hidden">Open QR Link</button></div>
+    <fieldset><legend>Main colors</legend><p class="field-help">Primary = most visible, Secondary = second most visible, Accent = third meaningful color. Adjust for lighting when needed.</p><div class="color-row"><label>Primary<input id="color1" type="color" value="#111111" /></label><label>Secondary<input id="color2" type="color" value="#ffffff" /></label><label>Accent<input id="color3" type="color" value="#808080" /></label></div></fieldset>
+    <label>Notes <span class="optional">(optional)</span><input id="itemNotes" maxlength="120" placeholder="Fit, material, details, etc." /></label>
+    <p class="autosave-note">Drafts save automatically on this device.</p>
+    <div class="form-actions"><button type="button" id="discardDraftBtn" class="danger">Discard</button><button type="submit" class="primary">Done</button></div>
+  </form>
+</section>
+
+<section id="match" class="view">
+  <div class="section-head"><div><p class="eyebrow">FLIP THIS FIT</p><h1>Scan. Choose. Match.</h1></div></div>
+  <article class="card form-card">
+    <label>What are you scanning?<select id="scanType"><option value="gear">Clothing / Gear</option><option value="kick">Sneaker</option></select></label>
+    <label id="focusLabel">Focus on a saved sneaker <span class="optional">(optional)</span><select id="focusItem"></select></label>
+    <label class="photo-drop"><input id="scanPhoto" type="file" accept="image/*" /><img id="scanPreview" class="preview hidden" alt=""/><span id="scanPhotoPrompt"><strong>Take or choose a store photo</strong><small>This photo remains temporary and is not added to The Rotation</small></span></label>
+    <button type="button" id="recropScanBtn" class="ghost small hidden">Crop Photo Again</button>
+    <div id="scanColorStatus" class="notice hidden"></div>
+    <label>Item label <span class="optional">(optional)</span><input id="scanName" maxlength="80" placeholder="e.g., Black Nike graphic tee" /></label>
+
+    <fieldset>
+      <legend>What are you trying to match?</legend>
+      <div class="match-mode-grid">
+        <label class="mode-card"><input type="radio" name="matchMode" value="base" /><span><strong>Base Color</strong><small>Match the actual garment or sneaker body color.</small></span></label>
+        <label class="mode-card"><input type="radio" name="matchMode" value="design" checked /><span><strong>Design Colors</strong><small>Prioritize graphic, logo, pattern, or accent colors.</small></span></label>
+        <label class="mode-card"><input type="radio" name="matchMode" value="full" /><span><strong>Full Palette</strong><small>Balance the base and design colors together.</small></span></label>
+        <label class="mode-card"><input type="radio" name="matchMode" value="specific" /><span><strong>Specific Color</strong><small>Choose one detected color to pull out.</small></span></label>
+        <label class="mode-card"><input type="radio" name="matchMode" value="custom" /><span><strong>Custom Match</strong><small>Create and save your own color priorities.</small></span></label>
+      </div>
+    </fieldset>
+
+    <fieldset>
+      <legend>Separate the base and design</legend>
+      <p class="field-help">Confirm which color is the item itself and which colors belong to the graphic or design.</p>
+      <div class="palette-editor">
+        <label>Base color<input id="baseColor" type="color" value="#111111" /></label>
+        <label>Design color 1<input id="designColor1" type="color" value="#00aeb8" /></label>
+        <label>Design color 2<input id="designColor2" type="color" value="#6b4bb6" /></label>
+        <label>Design color 3<input id="designColor3" type="color" value="#ef4f87" /></label>
+      </div>
+    </fieldset>
+
+    <div id="fullPaletteControls" class="mode-controls hidden">
+      <label>Design emphasis: <strong id="designWeightLabel">60%</strong><input id="designWeight" type="range" min="20" max="80" value="60" /></label>
+    </div>
+
+    <div id="specificColorControls" class="mode-controls hidden">
+      <p class="field-help">Choose a detected color below or tap directly on the photo to sample the exact color you want to match.</p>
+      <div class="specific-color-tools">
+        <label>Detected color<select id="specificColorChoice">
+          <option value="base">Base color</option><option value="design1">Design color 1</option><option value="design2">Design color 2</option><option value="design3">Design color 3</option><option value="sampled">Tapped photo color</option>
+        </select></label>
+        <label>Selected color<input id="sampledSpecificColor" type="color" value="#00aeb8" /></label>
+      </div>
+      <button type="button" id="tapColorModeBtn" class="secondary full">Tap the Photo to Select a Color</button>
+      <p id="tapColorHelp" class="notice hidden">Tap anywhere on the item photo. Sole Sync will use that exact sampled color for Specific Color matching.</p>
+    </div>
+
+    <div id="customMatchControls" class="mode-controls hidden">
+      <label>Custom match name<input id="customMatchName" maxlength="50" placeholder="e.g., Pull out the teal" /></label>
+      <div class="custom-weights">
+        <label>Base importance<input id="customBaseWeight" type="range" min="0" max="100" value="20" /><span id="customBaseLabel">20</span></label>
+        <label>Design 1 importance<input id="customD1Weight" type="range" min="0" max="100" value="40" /><span id="customD1Label">40</span></label>
+        <label>Design 2 importance<input id="customD2Weight" type="range" min="0" max="100" value="25" /><span id="customD2Label">25</span></label>
+        <label>Design 3 importance<input id="customD3Weight" type="range" min="0" max="100" value="15" /><span id="customD3Label">15</span></label>
+      </div>
+      <button type="button" id="saveCustomMatchBtn" class="secondary full">Save This Matching Type</button>
+      <label>Saved matching types<select id="savedMatchTypes"><option value="">Choose a saved type</option></select></label>
+    </div>
+
+    <button id="runScanMatchBtn" class="primary full" type="button">Compare With My Rotation</button>
+  </article>
+</section>
+
+<section id="results" class="view"><div class="section-head"><div><p class="eyebrow">SOLE SYNC RESULTS</p><h1 id="resultTitle">Best Matches</h1></div></div><div id="resultSummary" class="card result-summary"></div><div id="resultsList" class="results-list"></div><div class="stack-actions"><button class="primary" data-view="match">Scan Another Item</button><button class="secondary" data-view="history">View History</button></div></section>
+
+<section id="history" class="view"><div class="section-head"><div><p class="eyebrow">RECENT</p><h1>Match History</h1></div></div><div id="historyList" class="history-list"></div><div id="emptyHistory" class="empty"><div class="empty-icon">🧥</div><h2>No saved matches yet</h2></div></section>
+
+<section id="paintcards" class="view">
+  <div class="section-head"><div><p class="eyebrow">SNEAK KEEPERS</p><h1>Paint Cards</h1></div><button id="addPaintCardBtn" class="primary small">+ Add</button></div>
+  <article class="card"><p>Upload finished Angelus paint-matching cards created in ChatGPT. These remain separate from The Rotation.</p></article>
+  <div id="paintCardGrid" class="grid"></div>
+  <div id="emptyPaintCards" class="empty"><div class="empty-icon">🎨</div><h2>No paint cards yet</h2><p>Upload a finished recipe card whenever you create one.</p></div>
+</section>
+
+<section id="updates" class="view">
+  <div class="section-head"><div><p class="eyebrow">RELEASE NOTES</p><h1>Updates</h1></div><span class="version-pill">Version 7</span></div>
+  <article class="card update-hero"><p class="eyebrow">CURRENT VERSION</p><h2>Sole Sync Personal Version 7</h2><p>Version 7 adds tap-to-select specific color matching, rescans every newly selected Flip Fit photo, hides results below 80, provides a default Angelus shopping link, and adds a public-launch readiness checklist.</p><p class="release-date">Released July 2026</p></article>
+  <article class="card"><h2>Added and improved in Version 7</h2><div class="update-list">
+    <div class="update-row"><span class="update-icon">✓</span><div><strong>True temporary Flip Fit scans</strong><p>Store photos are compared against The Rotation without being saved as Rotation items.</p></div></div>
+    <div class="update-row"><span class="update-icon">✓</span><div><strong>Correct color order</strong><p>Primary, secondary, and accent are ranked by meaningful pixel dominance after cropping.</p></div></div>
+    <div class="update-row"><span class="update-icon">✓</span><div><strong>Photo cropping</strong><p>Crop, zoom, and reposition sneaker, clothing, and store-scan photos before analysis.</p></div></div>
+    <div class="update-row"><span class="update-icon">✓</span><div><strong>Separate Paint Cards library</strong><p>Paint recipe cards no longer appear inside Rotation records.</p></div></div>
+    <div class="update-row"><span class="update-icon">✓</span><div><strong>Centered Flip Fit navigation</strong><p>Flip Fit is now the center button in the seven-button bottom menu.</p></div></div>
+  </div></article>
+  <article class="card"><h2>Still included</h2><div class="feature-grid"><span>Auto-save drafts</span><span>Barcode and QR scanning</span><span>Product-code web search</span><span>Kicks and gear storage</span><span>Two-way matching</span><span>Match history</span><span>Backup and restore</span><span>Version migration</span><span>Updates tab</span></div></article><article class="card"><h2>Still needed before public release</h2><div class="launch-checklist">
+<div><span>○</span><p><strong>Private accounts and cloud sync</strong><br>Secure sign-in, multi-device access, and dependable image backup.</p></div>
+<div><span>○</span><p><strong>Automatic product identification</strong><br>Verified sneaker and clothing names, brands, colorways, and product data.</p></div>
+<div><span>○</span><p><strong>Verified barcode product retrieval</strong><br>Automatically import reliable names, images, colors, and product details after scanning.</p></div>
+<div><span>○</span><p><strong>Security and privacy review</strong><br>Permissions, deletion, export, abuse controls, and a privacy policy.</p></div>
+<div><span>○</span><p><strong>Usability and device testing</strong><br>Structured testing across phones, desktop, slow internet, and larger collections.</p></div>
+<div><span>○</span><p><strong>Matching benchmark validation</strong><br>Human-reviewed examples to calibrate scores, thresholds, and explanations.</p></div>
+<div><span>○</span><p><strong>Support and reliability tools</strong><br>Error reporting, monitoring, backups, recovery, and cost controls.</p></div>
+<div><span>○</span><p><strong>Terms and launch readiness</strong><br>Terms, support process, accessibility review, and controlled beta testing.</p></div>
+</div></article>
+</section>
+
+<section id="settings" class="view">
+  <div class="section-head"><div><p class="eyebrow">PERSONAL USE</p><h1>Settings & Backup</h1></div></div>
+  <article class="card"><h2>Protected version updates</h2><p>Version 5 migrates compatible earlier Rotation data and separates any attached paint cards into the Paint Cards library.</p><div id="migrationStatus" class="notice"></div></article>
+  <article class="card"><h2>Local-only storage</h2><p>Images and records stay in this browser. Export a backup before clearing Safari data, changing phones, changing the GitHub Pages URL, or installing a major update.</p><div class="stack-actions"><button id="exportBtn" class="primary">Export Sole Sync Backup</button><label class="secondary file-button">Import Sole Sync Backup<input id="importFile" type="file" accept="application/json" /></label><button id="clearBtn" class="danger">Delete All Local Data</button></div></article>
+</section>
+</main>
+
+<nav class="bottom-nav">
+  <button data-view="home"><span>⌂</span>Home</button>
+  <button data-view="rotation"><span>👟</span>Rotation</button>
+  <button data-view="history"><span>◷</span>History</button>
+  <button class="scan-nav" data-view="match"><span>＋</span>Flip Fit</button>
+  <button data-view="paintcards"><span>🎨</span>Paint</button>
+  <button data-view="updates"><span>✦</span>Updates</button>
+  <button data-view="settings"><span>⚙</span>Settings</button>
+</nav>
+
+<div id="cropModal" class="modal hidden">
+  <div class="modal-card crop-card">
+    <div class="section-head"><div><p class="eyebrow">PHOTO EDIT</p><h2>Crop Photo</h2></div><button id="cancelCropBtn" class="ghost small">Cancel</button></div>
+    <div class="crop-stage"><canvas id="cropCanvas" width="600" height="600"></canvas></div>
+    <label>Zoom<input id="cropZoom" type="range" min="1" max="3" step="0.01" value="1" /></label>
+    <label>Move left / right<input id="cropX" type="range" min="-100" max="100" step="1" value="0" /></label>
+    <label>Move up / down<input id="cropY" type="range" min="-100" max="100" step="1" value="0" /></label>
+    <button id="applyCropBtn" class="primary full">Use This Crop</button>
+  </div>
+</div>
+
+<div id="paintCardModal" class="modal hidden">
+  <div class="modal-card">
+    <div class="section-head"><div><p class="eyebrow">PAINT CARDS</p><h2>Add Finished Card</h2></div><button id="closePaintCardModal" class="ghost small">Close</button></div>
+    <label class="secondary file-button">Choose Card Image<input id="paintCardPhoto" type="file" accept="image/*" /></label>
+    <img id="paintCardPreview" class="paint-card-preview hidden" alt="Paint card preview" />
+    <label>Card title<input id="paintCardTitle" maxlength="80" placeholder="e.g., Jordan 4 Military Black midsole mix" /></label>
+    <label>Notes <span class="optional">(optional)</span><input id="paintCardNotes" maxlength="140" placeholder="Test results, adjustments, etc." /></label>
+    <fieldset><legend>Angelus purchase links</legend><p class="field-help">Add the paint name and Angelus product URL shown on the card.</p>
+      <div id="paintLinksEditor">
+        <div class="paint-link-row"><input class="paint-link-name" placeholder="Paint or product name" /><input class="paint-link-url" type="url" placeholder="https://angelusdirect.com/..." /></div>
+        <div class="paint-link-row"><input class="paint-link-name" placeholder="Paint or product name" /><input class="paint-link-url" type="url" placeholder="https://angelusdirect.com/..." /></div>
+        <div class="paint-link-row"><input class="paint-link-name" placeholder="Paint or product name" /><input class="paint-link-url" type="url" placeholder="https://angelusdirect.com/..." /></div>
+        <div class="paint-link-row"><input class="paint-link-name" placeholder="Paint or product name" /><input class="paint-link-url" type="url" placeholder="https://angelusdirect.com/..." /></div>
+      </div>
+    </fieldset>
+    <button id="savePaintCardBtn" class="primary full">Save Paint Card</button>
+  </div>
+</div>
+
+<div id="paintViewerModal" class="fullscreen-viewer hidden">
+  <button id="closePaintViewer" class="viewer-close">×</button>
+  <div class="viewer-image-wrap"><img id="paintViewerImage" alt="Full-screen paint card" /></div>
+  <div class="viewer-info"><h2 id="paintViewerTitle"></h2><p id="paintViewerNotes"></p><div id="paintViewerLinks" class="shop-links"></div></div>
+</div>
+
+<div id="scannerModal" class="modal hidden"><div class="modal-card"><div class="section-head"><h2>Scan Barcode or QR</h2><button id="closeScanner" class="ghost small">Close</button></div><video id="scannerVideo" playsinline></video><p id="scannerMessage" class="muted">Point the camera at the code.</p></div></div>
+<div id="toast" role="status"></div>
+</div>
+<script src="https://unpkg.com/@zxing/browser@latest"></script>
+<script src="app.js"></script>
+</body>
+</html>
